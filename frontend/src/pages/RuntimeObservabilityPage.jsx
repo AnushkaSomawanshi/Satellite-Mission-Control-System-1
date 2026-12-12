@@ -94,11 +94,11 @@ export default function RuntimeObservabilityPage() {
 
       {/* Log Console Window */}
       <div className="glass-panel p-4 rounded-2xl border border-slate-800 bg-slate-950 font-mono text-xs space-y-2 max-h-[600px] overflow-y-auto shadow-inner">
-        <div className="flex items-center justify-between text-[11px] text-slate-500 border-b border-slate-800 pb-2 uppercase font-orbitron">
-          <span>Timestamp</span>
-          <span>Service</span>
-          <span>Correlation ID</span>
-          <span>Level</span>
+        <div className="flex items-center space-x-3 px-2 text-[11px] text-slate-500 border-b border-slate-800 pb-2 uppercase font-orbitron">
+          <span className="w-16 shrink-0">Timestamp</span>
+          <span className="w-28 shrink-0">Service</span>
+          <span className="w-36 shrink-0">Correlation ID</span>
+          <span className="w-14 shrink-0">Level</span>
           <span className="flex-1 text-right">Log Message Payload</span>
         </div>
 

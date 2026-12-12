@@ -20,6 +20,7 @@ from backend.services.impact_analyzer import global_impact_analyzer
 from backend.services.election_manager import global_election_manager
 from backend.services.reallocation_engine import global_task_manager, global_reallocation_engine
 from backend.services.resilience_engine import global_resilience_engine
+from backend.services.incident_replay import global_incident_replay_engine
 
 logger = logging.getLogger("SimulationEngine")
 
@@ -89,10 +90,51 @@ class FailureSimulator:
 
         duration_ms = round((time.time() - start_t) * 1000, 2)
 
+        # 5. Record persisted distributed incident timeline
+        reassigned_ids = [r["task_id"] for r in reallocation_res.get("reallocation_results", [])]
+        event_timeline = [
+            {
+                "event_type": "FAULT_DETECTED",
+                "message": f"Node {target_node} marked DISCONNECTED during scenario '{scenario_type}'.",
+                "lamport_timestamp": 1,
+                "timestamp": start_t,
+                "payload": {"target_node": target_node, "scenario_type": scenario_type}
+            },
+            {
+                "event_type": "RING_LEADER_ELECTION",
+                "message": f"Ring election completed; active coordinator: {election_res.get('current_leader') if election_res else global_registry.current_leader}.",
+                "lamport_timestamp": 2,
+                "timestamp": start_t + 0.01,
+                "payload": election_res or {"current_leader": global_registry.current_leader}
+            },
+            {
+                "event_type": "MUTEX_AND_TASK_REALLOCATION",
+                "message": f"Ricart-Agrawala mutex & deterministic suitability scoring reassigned {reallocation_res.get('tasks_reassigned_count', 0)} task(s).",
+                "lamport_timestamp": 3,
+                "timestamp": start_t + 0.02,
+                "payload": {"reassigned_tasks": reassigned_ids, "duration_ms": reallocation_res.get("duration_ms")}
+            },
+            {
+                "event_type": "MISSION_CONTINUITY_RESTORED",
+                "message": f"Constellation recovered to {resilience.get('mission_continuity_pct')}% mission continuity ({resilience.get('overall_status')}).",
+                "lamport_timestamp": 4,
+                "timestamp": time.time(),
+                "payload": resilience
+            }
+        ]
+        incident_record = global_incident_replay_engine.create_incident_record(
+            title=f"{scenario_type} on {target_node}",
+            cause_node=target_node,
+            affected_tasks=reassigned_ids,
+            event_timeline=event_timeline,
+            recovery_duration_ms=duration_ms
+        )
+
         return {
             "mode": "SCENARIO_EXECUTED",
             "scenario_type": scenario_type,
             "target_node": target_node,
+            "incident_id": incident_record.get("incident_id"),
             "election_result": election_res,
             "task_reallocation_result": reallocation_res,
             "post_execution_resilience": resilience,

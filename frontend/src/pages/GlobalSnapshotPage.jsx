@@ -69,13 +69,21 @@ export default function GlobalSnapshotPage() {
           <div className="space-y-2 pt-2">
             <h4 className="text-slate-300 font-bold">In-Transit Channel Message Logs:</h4>
             <div className="bg-slate-900 p-3 rounded-lg border border-slate-800 space-y-2">
-              <div className="flex items-center justify-between text-slate-300">
-                <span>Channel SAT-02 → SAT-03:</span>
-                <span className="text-cyan-400 font-bold">1 Message In-Transit</span>
-              </div>
-              <div className="p-2 bg-slate-950 rounded border border-slate-800 text-[11px] text-slate-300">
-                Payload: TELEMETRY_SYNC | orbital_position_sync | timestamp: {new Date().toLocaleTimeString()}
-              </div>
+              {Object.entries(snapshot.channel_states || {}).map(([channelName, info]) => (
+                <div key={channelName} className="space-y-1">
+                  <div className="flex items-center justify-between text-slate-300">
+                    <span>Channel {channelName}:</span>
+                    <span className={info.in_transit_count > 0 ? 'text-cyan-400 font-bold' : 'text-slate-500'}>
+                      {info.in_transit_count} Message{info.in_transit_count === 1 ? '' : 's'} In-Transit
+                    </span>
+                  </div>
+                  {(info.messages || []).map((msg, idx) => (
+                    <div key={idx} className="p-2 bg-slate-950 rounded border border-slate-800 text-[11px] text-slate-300">
+                      Payload: {msg.type} | {msg.payload} | timestamp: {new Date((msg.timestamp || snapshot.timestamp) * 1000).toLocaleTimeString()}
+                    </div>
+                  ))}
+                </div>
+              ))}
             </div>
           </div>
         </div>

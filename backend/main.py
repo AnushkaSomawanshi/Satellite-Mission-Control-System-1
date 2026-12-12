@@ -120,11 +120,15 @@ async def lifespan(app: FastAPI):
             signal_strength=observation.signal_strength
         )
 
+        sat_data["health_score"] = score
+        sat_data["status"] = status
+        sat_data["timestamp"] = time.time()
+
         # Only validated observations are broadcast as telemetry.
         await websocket_manager.broadcast({
             "event_type": "TELEMETRY_UPDATED",
             "telemetry": {"data": sat_data},
-            "timestamp": time.time()
+            "timestamp": sat_data["timestamp"]
         })
 
     await rabbitmq_manager.register_listener(handle_incoming_telemetry)
@@ -203,20 +207,16 @@ async def receive_heartbeat(req: HeartbeatRequest):
     else:
         logger.info(f"[HEARTBEAT] Mission Control ← {req.satellite_id} | status=RECEIVED | health={score}% | battery={req.battery}% | temp={req.temperature}°C")
 
-    # Broadcast telemetry update over WebSocket
-    await websocket_manager.broadcast({
-        "event_type": "TELEMETRY_UPDATED",
-        "telemetry": {
-            "satellite_id": req.satellite_id,
-            "battery": req.battery,
-            "temperature": req.temperature,
-            "cpu_usage": req.cpu_usage,
-            "memory_usage": req.memory_usage,
-            "signal_strength": req.signal_strength,
-            "health_score": score,
-            "status": status,
-            "timestamp": time.time()
-        },
+    # Publish telemetry through RabbitMQ (consumer validates & broadcasts TELEMETRY_UPDATED on WebSocket)
+    await rabbitmq_manager.publish_telemetry({
+        "satellite_id": req.satellite_id,
+        "battery": req.battery,
+        "temperature": req.temperature,
+        "cpu_usage": req.cpu_usage,
+        "memory_usage": req.memory_usage,
+        "signal_strength": req.signal_strength,
+        "health_score": score,
+        "status": status,
         "timestamp": time.time()
     })
     

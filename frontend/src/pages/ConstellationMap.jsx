@@ -21,24 +21,27 @@ export default function ConstellationMap({ satellites = [] }) {
     { from: 'SAT-04', to: 'SAT-05', label: 'P2P Link' }
   ];
 
+  const isNodeOffline = (status) => ['OFFLINE', 'DISCONNECTED'].includes(String(status || '').toUpperCase());
+
   const getSatStatus = (satId) => {
     const s = satellites.find(x => x.satellite_id === satId);
-    return s ? s.status : 'HEALTHY';
+    return s ? s.status : 'UNKNOWN';
   };
 
   const getSatData = (satId) => {
     return satellites.find(x => x.satellite_id === satId) || {
       satellite_id: satId,
-      status: 'HEALTHY',
-      health_score: 100,
-      battery: 98,
-      temperature: 24,
-      grpc_port: 5001,
-      p2p_port: 6001
+      status: 'UNKNOWN',
+      health_score: null,
+      battery: null,
+      temperature: null,
+      grpc_port: null,
+      p2p_port: null
     };
   };
 
   const sat02Status = getSatStatus('SAT-02');
+  const sat02Offline = isNodeOffline(sat02Status);
 
   return (
     <div className="space-y-6 pb-12">
@@ -60,13 +63,13 @@ export default function ConstellationMap({ satellites = [] }) {
         </div>
       </div>
 
-      {sat02Status === 'OFFLINE' && (
+      {sat02Offline && (
         <div className="p-4 bg-rose-500/10 border border-rose-500/30 rounded-2xl flex items-center justify-between text-xs font-mono text-rose-300">
           <div className="flex items-center space-x-2">
             <ShieldAlert className="w-5 h-5 text-rose-400 shrink-0" />
             <div>
               <strong className="font-orbitron text-rose-200">RING ELECTION TOPOLOGY BYPASS ACTIVE</strong>
-              <p className="text-[11px] text-rose-400">Node SAT-02 is OFFLINE. Active Ring Election route automatically bypasses SAT-02: SAT-01 ➔ SAT-03 ➔ SAT-04 ➔ SAT-05 ➔ SAT-01.</p>
+              <p className="text-[11px] text-rose-400">Node SAT-02 is {sat02Status}. Active Ring Election route automatically bypasses SAT-02: SAT-01 ➔ SAT-03 ➔ SAT-04 ➔ SAT-05 ➔ SAT-01.</p>
             </div>
           </div>
           <span className="px-2.5 py-1 bg-rose-500/20 rounded font-bold">BYPASSED</span>
@@ -81,7 +84,7 @@ export default function ConstellationMap({ satellites = [] }) {
             <ellipse cx="350" cy="300" rx="280" ry="200" fill="none" stroke="#1e293b" strokeWidth="2" strokeDasharray="6 6" />
 
             {/* Dynamic Bypass Ring Route if SAT-02 is offline */}
-            {sat02Status === 'OFFLINE' && (
+            {sat02Offline && (
               <path
                 d="M 200 150 Q 350 180 150 350"
                 fill="none"
@@ -97,7 +100,7 @@ export default function ConstellationMap({ satellites = [] }) {
               const p2 = nodePositions[link.to];
               const s1Status = getSatStatus(link.from);
               const s2Status = getSatStatus(link.to);
-              const isOffline = s1Status === 'OFFLINE' || s2Status === 'OFFLINE';
+              const isOffline = isNodeOffline(s1Status) || isNodeOffline(s2Status);
 
               return (
                 <g key={idx}>
@@ -128,7 +131,7 @@ export default function ConstellationMap({ satellites = [] }) {
             {Object.keys(nodePositions).map((satId) => {
               const pos = nodePositions[satId];
               const data = getSatData(satId);
-              const isOffline = data.status === 'OFFLINE';
+              const isOffline = isNodeOffline(data.status);
               const isSelected = selectedSat?.satellite_id === satId;
 
               return (
@@ -195,25 +198,25 @@ export default function ConstellationMap({ satellites = [] }) {
               <div className="space-y-2">
                 <div className="flex justify-between py-1.5 border-b border-slate-800">
                   <span className="text-slate-400">gRPC Port:</span>
-                  <span className="text-cyan-300 font-mono">:{selectedSat.grpc_port}</span>
+                  <span className="text-cyan-300 font-mono">{selectedSat.grpc_port != null ? `:${selectedSat.grpc_port}` : 'N/A'}</span>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-slate-800">
                   <span className="text-slate-400">P2P Port:</span>
-                  <span className="text-indigo-300 font-mono">:{selectedSat.p2p_port}</span>
+                  <span className="text-indigo-300 font-mono">{selectedSat.p2p_port != null ? `:${selectedSat.p2p_port}` : 'N/A'}</span>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-slate-800">
                   <span className="text-slate-400">Health Score:</span>
-                  <span className={selectedSat.status === 'OFFLINE' ? 'text-rose-400 font-bold' : 'text-emerald-400 font-bold'}>
-                    {selectedSat.status === 'OFFLINE' ? '0%' : `${selectedSat.health_score || 100}%`}
+                  <span className={isNodeOffline(selectedSat.status) ? 'text-rose-400 font-bold' : 'text-emerald-400 font-bold'}>
+                    {isNodeOffline(selectedSat.status) ? '0%' : (selectedSat.health_score != null ? `${selectedSat.health_score}%` : '—')}
                   </span>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-slate-800">
                   <span className="text-slate-400">Battery Level:</span>
-                  <span className="text-slate-200">{selectedSat.status === 'OFFLINE' ? 'N/A' : `${selectedSat.battery}%`}</span>
+                  <span className="text-slate-200">{isNodeOffline(selectedSat.status) || selectedSat.battery == null ? 'N/A' : `${selectedSat.battery}%`}</span>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-slate-800">
                   <span className="text-slate-400">Temperature:</span>
-                  <span className="text-slate-200">{selectedSat.status === 'OFFLINE' ? 'N/A' : `${selectedSat.temperature}°C`}</span>
+                  <span className="text-slate-200">{isNodeOffline(selectedSat.status) || selectedSat.temperature == null ? 'N/A' : `${selectedSat.temperature}°C`}</span>
                 </div>
               </div>
             </div>

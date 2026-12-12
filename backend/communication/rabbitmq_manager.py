@@ -21,27 +21,36 @@ class RabbitMQManager:
         self.consumed_message_count = 0
         self._connection = None
         self._channel = None
+        self._exchange = None
 
-    async def connect(self):
-        try:
-            import aio_pika
-            self._connection = await aio_pika.connect_robust(self.url, timeout=3.0)
-            self._channel = await self._connection.channel()
-            
-            # Declare telemetry & events exchanges/queues
-            await self._channel.declare_exchange("telemetry.exchange", type="fanout")
-            queue = await self._channel.declare_queue("telemetry.queue", durable=True)
-            await queue.bind("telemetry.exchange")
-            
-            self.connected = True
-            logger.info("Connected to RabbitMQ server successfully.")
-            
-            # Start background consuming loop
-            asyncio.create_task(self._start_consumer(queue))
-        except Exception as e:
-            logger.warning(f"RabbitMQ server not reachable ({e}). Operating in resilient In-Memory Fallback Queue mode.")
-            self.connected = False
-            asyncio.create_task(self._start_in_memory_consumer())
+    async def connect(self, retries: int = 5, retry_delay: float = 2.0):
+        import aio_pika
+        last_error = None
+        for attempt in range(1, retries + 1):
+            try:
+                self._connection = await aio_pika.connect_robust(self.url, timeout=3.0)
+                self._channel = await self._connection.channel()
+
+                # Declare telemetry & events exchanges/queues
+                self._exchange = await self._channel.declare_exchange("telemetry.exchange", type="fanout")
+                queue = await self._channel.declare_queue("telemetry.queue", durable=True)
+                await queue.bind("telemetry.exchange")
+
+                self.connected = True
+                logger.info("Connected to RabbitMQ server successfully.")
+
+                # Start background consuming loop
+                asyncio.create_task(self._start_consumer(queue))
+                return
+            except Exception as e:
+                last_error = e
+                if attempt < retries:
+                    logger.warning(f"RabbitMQ connect attempt {attempt}/{retries} failed ({e}); retrying in {retry_delay}s...")
+                    await asyncio.sleep(retry_delay)
+
+        logger.warning(f"RabbitMQ server not reachable ({last_error}). Operating in resilient In-Memory Fallback Queue mode.")
+        self.connected = False
+        asyncio.create_task(self._start_in_memory_consumer())
 
     async def publish_telemetry(self, telemetry_data: Dict[str, Any]):
         self.published_message_count += 1
@@ -59,7 +68,8 @@ class RabbitMQManager:
         if self.connected and self._channel:
             try:
                 import aio_pika
-                exchange = await self._channel.get_exchange("telemetry.exchange")
+                exchange = self._exchange or await self._channel.get_exchange("telemetry.exchange")
+                self._exchange = exchange
                 message = aio_pika.Message(
                     body=json.dumps(payload).encode(),
                     delivery_mode=aio_pika.DeliveryMode.PERSISTENT

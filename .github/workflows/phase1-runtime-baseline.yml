@@ -35,7 +35,7 @@ jobs:
         shell: bash
         run: |
           for i in $(seq 1 90); do
-            if curl --silent --fail http://localhost:8000/api/satellites >/dev/null && curl --silent --fail http://localhost:3000/ >/dev/null; then
+            if curl --silent --fail http://localhost:8100/api/satellites >/dev/null && curl --silent --fail http://localhost:3100/ >/dev/null; then
               echo "Backend API and frontend responded."
               exit 0
             fi
@@ -46,7 +46,7 @@ jobs:
           exit 1
 
       - name: Check API, five nodes, tasks, election and WebSocket
-        run: python scripts/phase1_baseline.py --base-url http://localhost:8000 --frontend-url http://localhost:3000
+        run: python scripts/phase1_baseline.py --base-url http://localhost:8100 --frontend-url http://localhost:3100
 
       - name: Capture container state and logs
         if: always()

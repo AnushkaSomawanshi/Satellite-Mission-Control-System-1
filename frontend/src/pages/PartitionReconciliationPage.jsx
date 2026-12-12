@@ -46,7 +46,7 @@ export default function PartitionReconciliationPage() {
             <span>Network Partition & Deterministic State Reconciliation</span>
           </h2>
           <p className="text-xs text-slate-400 mt-1">
-            Simulates constellation network split into Group A vs Group B, divergent vector clocks ($A \parallel B$), and vector merge state reconciliation upon partition healing.
+            Simulates constellation network split into Group A vs Group B, divergent vector clocks (A ∥ B), and vector merge state reconciliation upon partition healing.
           </p>
         </div>
 

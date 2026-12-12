@@ -47,7 +47,7 @@ export default function ClockSyncPage() {
             <span>Distributed Time & Synchronization Subsystem</span>
           </h2>
           <p className="text-xs text-slate-400 mt-1">
-            Physical Clock Synchronization (Christian's Algorithm), Lamport Logical Ordering, and Vector Clock Causality ($A \parallel B$).
+            Physical Clock Synchronization (Christian's Algorithm), Lamport Logical Ordering, and Vector Clock Causality (A ∥ B).
           </p>
         </div>
         <button

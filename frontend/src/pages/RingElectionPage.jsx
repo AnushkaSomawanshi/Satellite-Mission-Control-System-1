@@ -111,8 +111,12 @@ export default function RingElectionPage() {
                     <td className="p-3 text-slate-200">{t.to_node || '-'}</td>
                     <td className="p-3 text-emerald-400 font-bold">{t.highest_candidate || t.new_leader || '-'}</td>
                     <td className="p-3">
-                      <span className={`px-2 py-0.5 rounded text-[10px] ${t.status === 'DELIVERED' || t.status === 'ANNOUNCED' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}`}>
-                        {t.status}
+                      <span className={`px-2 py-0.5 rounded text-[10px] ${
+                        ['DELIVERED', 'ANNOUNCED', 'PASSED_ELECTION_MSG'].includes(t.status || t.action)
+                          ? 'bg-emerald-500/20 text-emerald-300'
+                          : 'bg-rose-500/20 text-rose-300'
+                      }`}>
+                        {t.status || t.action || 'PASSED'}
                       </span>
                     </td>
                   </tr>

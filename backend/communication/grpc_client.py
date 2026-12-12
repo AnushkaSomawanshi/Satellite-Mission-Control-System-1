@@ -130,7 +130,7 @@ class GRPCClientManager:
             except (ImportError, Exception) as py_grpc_err:
                 # Fallback to direct HTTP RPC bridge endpoint exposed by satellite node
                 import httpx
-                http_target = f"http://{reg.address}:{reg.p2p_port + 1000}/rpc/{method_name}"
+                http_target = f"http://{reg.address}:{reg.p2p_port}/rpc/{method_name}"
                 logger.info(f"[gRPC OUT FALLBACK] Mission Control → {target_satellite_id} | method={method_name} | target={http_target} | protocol=HTTP_RPC | status=SENT")
                 async with httpx.AsyncClient(timeout=timeout) as client:
                     resp = await client.post(http_target, json=payload or {})

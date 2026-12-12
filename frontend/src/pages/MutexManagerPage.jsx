@@ -47,7 +47,7 @@ export default function MutexManagerPage() {
             <span>Ricart-Agrawala Distributed Mutual Exclusion</span>
           </h2>
           <p className="text-xs text-slate-400 mt-1">
-            Arbitrates concurrent task/resource ownership requests across satellite nodes using Lamport timestamps $T_i$ and peer replies.
+            Arbitrates concurrent task/resource ownership requests across satellite nodes using Lamport timestamps Tᵢ and peer replies.
           </p>
         </div>
       </div>
